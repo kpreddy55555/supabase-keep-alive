@@ -15,33 +15,26 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v5
-
-      - name: Ping all projects
+      - name: Ping databases directly
         env:
-          URL_1: ${{ secrets.SUPABASE_URL_1 }}
-          KEY_1: ${{ secrets.SUPABASE_KEY_1 }}
-          URL_2: ${{ secrets.SUPABASE_URL_2 }}
-          KEY_2: ${{ secrets.SUPABASE_KEY_2 }}
-          URL_3: ${{ secrets.SUPABASE_URL_3 }}
-          KEY_3: ${{ secrets.SUPABASE_KEY_3 }}
-          URL_4: ${{ secrets.SUPABASE_URL_4 }}
-          KEY_4: ${{ secrets.SUPABASE_KEY_4 }}
-          URL_5: ${{ secrets.SUPABASE_URL_5 }}
-          KEY_5: ${{ secrets.SUPABASE_KEY_5 }}
-          URL_6: ${{ secrets.SUPABASE_URL_6 }}
-          KEY_6: ${{ secrets.SUPABASE_KEY_6 }}
+          DB_URL_1: ${{ secrets.DB_URL_1 }}
+          DB_URL_2: ${{ secrets.DB_URL_2 }}
+          DB_URL_3: ${{ secrets.DB_URL_3 }}
+          DB_URL_4: ${{ secrets.DB_URL_4 }}
+          DB_URL_5: ${{ secrets.DB_URL_5 }}
+          DB_URL_6: ${{ secrets.DB_URL_6 }}
         run: |
           fail=0
           for i in 1 2 3 4 5 6; do
-            u="URL_$i"; k="KEY_$i"
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 \
-              -X POST "${!u}/rest/v1/rpc/keepalive_touch" \
-              -H "apikey: ${!k}" \
-              -H "Content-Type: application/json" -d '{}') || true
-            echo "Project $i: HTTP $code"
-            if [ "$code" != "200" ] && [ "$code" != "204" ]; then fail=1; fi
+            d="DB_URL_$i"
+            if timeout 30 psql "${!d}" -tAc "update public.keepalive set pinged_at = now() where id = 1; select 1;" >/dev/null 2>&1; then
+              echo "DB $i: OK"
+            else
+              echo "DB $i: FAILED"; fail=1
+            fi
           done
           exit $fail
+
 
       - name: Keep repo active
         if: always()
