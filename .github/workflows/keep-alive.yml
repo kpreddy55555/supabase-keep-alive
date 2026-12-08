@@ -41,7 +41,13 @@ jobs:
             if [ "$code" != "200" ] && [ "$code" != "204" ]; then fail=1; fi
           done
           exit $fail
+
+      - name: Install psql
+        if: always()
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
       - name: Ping databases directly
+        if: always()
         env:
           DB_URL_1: ${{ secrets.DB_URL_1 }}
           DB_URL_2: ${{ secrets.DB_URL_2 }}
